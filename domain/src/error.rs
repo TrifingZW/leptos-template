@@ -9,6 +9,10 @@ pub enum DomainError {
     MissingToken,
     #[error("无效的授权令牌")]
     InvalidToken,
+    #[error("无权执行该操作")]
+    Forbidden,
+    #[error("{0}")]
+    InvalidInput(String),
     #[error("资源不存在：{0}")]
     NotFound(&'static str),
 }

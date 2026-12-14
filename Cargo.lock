@@ -43,6 +43,7 @@ dependencies = [
  "leptos",
  "serde",
  "server_fn",
+ "tracing",
 ]
 
 [[package]]

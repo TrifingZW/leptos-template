@@ -1,4 +1,5 @@
 use axum::{extract::FromRequestParts, http::request::Parts};
+use domain::DomainError;
 use leptos::context::use_context;
 use leptos_axum::ResponseOptions;
 
@@ -24,4 +25,15 @@ pub fn request_parts() -> Result<Parts, AppError> {
 pub async fn claims() -> Result<Claims, AppError> {
     let mut parts = request_parts()?;
     Claims::from_request_parts(&mut parts, &()).await
+}
+
+/// 校验请求中的令牌且要求管理员角色
+pub async fn require_admin() -> Result<Claims, AppError> {
+    let claims = claims().await?;
+
+    if claims.role != "admin" {
+        return Err(DomainError::Forbidden.into());
+    }
+
+    Ok(claims)
 }
