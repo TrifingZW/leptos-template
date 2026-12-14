@@ -37,9 +37,10 @@ async fn main() -> anyhow::Result<()> {
         pool,
     };
 
-    // 6) 装配 Leptos 路由与服务端上下文
+    // 7) 装配 Leptos 路由与服务端上下文
     let routes = generate_route_list(app::App);
     let router = Router::new()
+        .nest_service("/pkg", ServeDir::new(&pkg_dir).precompressed_gzip().precompressed_br())
         .leptos_routes_with_context(
             &state,
             routes,

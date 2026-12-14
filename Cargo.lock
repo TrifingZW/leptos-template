@@ -2696,6 +2696,7 @@ dependencies = [
  "leptos",
  "leptos_axum",
  "tokio",
+ "tower",
  "tower-http 0.7.1",
  "tracing",
 ]
@@ -3430,11 +3431,19 @@ checksum = "08a05a66a4fdd61cbbe0a1d755ffe0ca6aba159dd4820936a0ff8a8278245b9c"
 dependencies = [
  "bitflags",
  "bytes",
+ "futures-core",
+ "futures-util",
  "http",
  "http-body",
  "http-body-util",
+ "http-range-header",
+ "httpdate",
+ "mime",
+ "mime_guess",
  "percent-encoding",
  "pin-project-lite",
+ "tokio",
+ "tokio-util",
  "tower-layer",
  "tower-service",
 ]
