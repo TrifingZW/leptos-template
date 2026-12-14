@@ -19,7 +19,7 @@ pub async fn serve(app: Router, addr: SocketAddr, config: &ServerConfig) -> anyh
     }
 
     // 2) 同时启动 HTTP 重定向与 HTTPS 服务，任一失败即退出
-    tokio::try_join!(redirect(addr, config.http_redirect_port), https(app, addr, &config.tls))?;
+    tokio::try_join!(redirect(addr, config.http_port), https(app, addr, &config.tls))?;
 
     Ok(())
 }
@@ -60,7 +60,14 @@ fn redirect_to_https(request: Request, https_port: u16) -> Redirect {
         .and_then(|value| value.parse::<Authority>().ok())
         .map_or_else(|| "localhost".to_string(), |authority| authority.host().to_string());
 
-    // 2) 仅非 443 端口显式追加端口
+    // 2) IPv6 字面量需重新加方括号，避免拼接出非法 URL
+    let host = if host.contains(':') && !host.starts_with('[') {
+        format!("[{host}]")
+    } else {
+        host
+    };
+
+    // 3) 仅非 443 端口显式追加端口
     let authority = if https_port == 443 {
         host
     } else {
@@ -80,4 +87,51 @@ async fn https(app: Router, addr: SocketAddr, tls: &TlsConfig) -> anyhow::Result
         .await?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::{
+        body::Body,
+        http::{StatusCode, header::LOCATION},
+        response::IntoResponse,
+    };
+
+    /// 构造请求并提取重定向 Location
+    fn location(host: Option<&str>, uri: &str, https_port: u16) -> String {
+        let mut builder = axum::http::Request::builder().uri(uri);
+        if let Some(host) = host {
+            builder = builder.header(HOST, host);
+        }
+
+        let request = builder.body(Body::empty()).unwrap();
+        let response = redirect_to_https(request, https_port).into_response();
+
+        assert_eq!(response.status(), StatusCode::PERMANENT_REDIRECT);
+        response.headers().get(LOCATION).unwrap().to_str().unwrap().to_string()
+    }
+
+    #[test]
+    fn strips_source_port_and_preserves_path() {
+        assert_eq!(
+            location(Some("example.com:80"), "/path?a=1", 443),
+            "https://example.com/path?a=1"
+        );
+    }
+
+    #[test]
+    fn appends_non_default_https_port() {
+        assert_eq!(location(Some("example.com"), "/", 8443), "https://example.com:8443/");
+    }
+
+    #[test]
+    fn wraps_ipv6_literal() {
+        assert_eq!(location(Some("[::1]:80"), "/", 8443), "https://[::1]:8443/");
+    }
+
+    #[test]
+    fn falls_back_to_localhost() {
+        assert_eq!(location(None, "/", 443), "https://localhost/");
+    }
 }
