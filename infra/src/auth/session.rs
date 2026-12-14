@@ -23,7 +23,14 @@ pub async fn login(username: &str, password: &str) -> Result<(), AppError> {
     let user = db::user::find_by_username(&state.pool, username)
         .await?
         .ok_or(DomainError::WrongCredentials)?;
-    if !verify_password(password, &user.password) {
+
+    // Argon2 校验为 CPU 密集型操作，移出异步运行时
+    let candidate = password.to_string();
+    let stored = user.password.clone();
+    let valid = tokio::task::spawn_blocking(move || db::user::verify_password(&candidate, &stored))
+        .await
+        .map_err(|error| AppError::Internal(format!("密码校验任务失败：{error}")))?;
+    if !valid {
         return Err(DomainError::WrongCredentials.into());
     }
 
@@ -55,13 +62,6 @@ pub fn logout() -> Result<(), AppError> {
         .build();
 
     set_cookie(&context::response_options()?, &cookie)
-}
-
-/// 校验明文密码
-///
-/// 模板为简化演示保留明文比对；生产环境应改用 Argon2 或 bcrypt 校验密码哈希。
-fn verify_password(input: &str, stored: &str) -> bool {
-    input == stored
 }
 
 /// 将配置的小时数转换为令牌有效期

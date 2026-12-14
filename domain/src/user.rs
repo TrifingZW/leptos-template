@@ -3,7 +3,7 @@
 pub struct User {
     /// 主键
     pub id: i64,
-    /// 密码（模板为明文，生产环境应存哈希）
+    /// 密码哈希（Argon2 PHC 字符串）
     pub password: String,
     /// 角色
     pub role: String,

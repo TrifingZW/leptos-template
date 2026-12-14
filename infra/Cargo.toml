@@ -20,6 +20,9 @@ axum-extra.workspace = true
 # 数据库
 sqlx.workspace = true
 
+# 异步运行时
+tokio.workspace = true
+
 # 日志与追踪
 tracing.workspace = true
 tracing-appender.workspace = true
@@ -27,6 +30,7 @@ tracing-subscriber.workspace = true
 
 # JWT 认证
 jsonwebtoken.workspace = true
+argon2.workspace = true
 
 # 序列化
 serde.workspace = true

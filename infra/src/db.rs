@@ -17,5 +17,8 @@ pub async fn connect(config: &DatabaseConfig) -> Result<SqlitePool, AppError> {
     // 2) 执行 migrations 目录下的全部迁移
     sqlx::migrate!("../migrations").run(&pool).await?;
 
+    // 3) 将迁移中的默认账户明文密码升级为 Argon2 哈希
+    user::upgrade_plaintext_passwords(&pool).await?;
+
     Ok(pool)
 }
